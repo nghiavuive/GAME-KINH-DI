@@ -10,6 +10,13 @@ const enterBtn = document.getElementById("enter");
 const captionEl = document.getElementById("caption");
 const rosterEl = document.getElementById("roster");
 const flashEl = document.getElementById("flash");
+const touchControls = document.getElementById("touchControls");
+const joyBase = document.getElementById("joyBase");
+const joyStick = document.getElementById("joyStick");
+const lookPad = document.getElementById("lookPad");
+const hintEl = document.getElementById("hint");
+
+const IS_TOUCH = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 
 const net = new Net();
 
@@ -137,8 +144,9 @@ let pitch = 0;
 let pointerLocked = false;
 const keys = new Set();
 
+// Chuột (PC): pointer lock
 canvas.addEventListener("click", () => {
-  if (net.onReady) canvas.requestPointerLock();
+  if (net.onReady && !IS_TOUCH) canvas.requestPointerLock();
 });
 document.addEventListener("pointerlockchange", () => {
   pointerLocked = document.pointerLockElement === canvas;
@@ -152,12 +160,81 @@ document.addEventListener("mousemove", (e) => {
 window.addEventListener("keydown", (e) => keys.add(e.code));
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 
+// Cảm ứng (điện thoại/tablet): joystick ảo bên trái để đi, vuốt bên phải để xoay góc nhìn
+let joyVec = { x: 0, y: 0 };
+let joyTouchId = null;
+let lookTouchId = null;
+let lastLookX = 0, lastLookY = 0;
+
+function setupTouchControls() {
+  touchControls.classList.add("show");
+  hintEl.textContent = "Cần/trái: di chuyển · Vuốt phải: xoay góc nhìn";
+
+  joyBase.addEventListener("touchstart", (e) => {
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    updateJoy(t);
+    e.preventDefault();
+  }, { passive: false });
+
+  function updateJoy(t) {
+    const rect = joyBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    let dx = t.clientX - cx, dy = t.clientY - cy;
+    const max = rect.width / 2;
+    const len = Math.hypot(dx, dy) || 1;
+    if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+    joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dx / max;
+    joyVec.y = dy / max;
+  }
+
+  function endJoy() {
+    joyTouchId = null;
+    joyVec.x = 0; joyVec.y = 0;
+    joyStick.style.transform = "translate(0,0)";
+  }
+
+  window.addEventListener("touchmove", (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) { updateJoy(t); e.preventDefault(); }
+      if (t.identifier === lookTouchId) {
+        yaw -= (t.clientX - lastLookX) * 0.0045;
+        pitch -= (t.clientY - lastLookY) * 0.0045;
+        pitch = Math.max(-1.3, Math.min(1.3, pitch));
+        lastLookX = t.clientX; lastLookY = t.clientY;
+        e.preventDefault();
+      }
+    }
+  }, { passive: false });
+
+  window.addEventListener("touchend", (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) endJoy();
+      if (t.identifier === lookTouchId) lookTouchId = null;
+    }
+  });
+
+  lookPad.addEventListener("touchstart", (e) => {
+    const t = e.changedTouches[0];
+    lookTouchId = t.identifier;
+    lastLookX = t.clientX; lastLookY = t.clientY;
+    e.preventDefault();
+  }, { passive: false });
+}
+
+if (IS_TOUCH) setupTouchControls();
+
 const MOVE_SPEED = 5.2;
 const BOUND = 18;
 
 function updateMovement(dt) {
-  const forward = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
-  const strafe = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+  let forward = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+  let strafe = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+  if (IS_TOUCH && (joyVec.x || joyVec.y)) {
+    forward = -joyVec.y;
+    strafe = joyVec.x;
+  }
   if (forward || strafe) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     const dx = (-sin * forward + cos * strafe) * MOVE_SPEED * dt;

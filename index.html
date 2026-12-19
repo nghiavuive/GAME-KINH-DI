@@ -61,6 +61,17 @@
     position: absolute; inset: 0; pointer-events: none; z-index: 4;
     box-shadow: inset 0 0 180px 60px rgba(0,0,0,.75);
   }
+
+  /* Điều khiển cảm ứng cho điện thoại/máy tính bảng */
+  #touchControls { position: absolute; inset: 0; z-index: 6; display: none; touch-action: none; }
+  #touchControls.show { display: block; }
+  #joyBase, #joyStick {
+    position: absolute; border-radius: 50%; background: rgba(255,255,255,.12);
+    border: 2px solid rgba(255,255,255,.35);
+  }
+  #joyBase { left: 26px; bottom: 26px; width: 110px; height: 110px; }
+  #joyStick { left: 26px; bottom: 26px; width: 50px; height: 50px; margin: 30px; background: rgba(255,255,255,.3); }
+  #lookPad { position: absolute; right: 0; top: 0; bottom: 0; width: 55%; }
 </style>
 </head>
 <body>
@@ -81,6 +92,12 @@
   <div id="roster"></div>
   <div id="hint">WASD di chuyển · Chuột xoay góc nhìn · Esc thoát chuột</div>
   <div id="flash"></div>
+
+  <div id="touchControls">
+    <div id="lookPad"></div>
+    <div id="joyBase"></div>
+    <div id="joyStick"></div>
+  </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script type="module" src="js/main.js"></script>
