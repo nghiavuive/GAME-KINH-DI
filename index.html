@@ -99,7 +99,16 @@
     <div id="joyStick"></div>
   </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  // Nếu CDN bị chặn/lag, báo lỗi rõ ràng thay vì để nút bấm im lặng không phản hồi
+  window.addEventListener("load", () => {
+    if (!window.THREE) {
+      const statusEl = document.getElementById("status");
+      if (statusEl) statusEl.textContent = "Lỗi: không tải được thư viện đồ hoạ (CDN bị chặn?). Thử đổi mạng hoặc tải lại trang.";
+    }
+  });
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
