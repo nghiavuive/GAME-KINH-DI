@@ -127,8 +127,10 @@ scene.add(ghostMesh);
 
 // ---------- Người chơi khác ----------
 function buildPlayerMesh() {
+  // CapsuleGeometry chỉ có từ Three.js r142 trở lên; CDN đang dùng r128 nên
+  // dùng hình trụ thay thế (đầu đã có sphere riêng che phần trên).
   const group = new T.Group();
-  const body = new T.Mesh(new T.CapsuleGeometry(0.35, 1.0, 4, 8), new T.MeshStandardMaterial({ color: 0x5577aa }));
+  const body = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 1.0, 8), new T.MeshStandardMaterial({ color: 0x5577aa }));
   body.position.y = 1.0;
   group.add(body);
   const head = new T.Mesh(new T.SphereGeometry(0.28, 10, 10), new T.MeshStandardMaterial({ color: 0xe0c9a6 }));
